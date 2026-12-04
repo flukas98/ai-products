@@ -9,7 +9,37 @@ import { captionText } from './pipeline.js';
 
 const slug = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 
-function postMarkdown(post, review) {
+function sourcesMarkdown(post, project) {
+  const { brief, assets = [] } = project;
+  const a = project.phases.analysis.data || {};
+  const ids = (post.productIds || []).map(String);
+  const products = ids.length ? brief.products.filter((x) => ids.includes(String(x.id))) : brief.products || [];
+  const byId = (id) => assets.find((x) => x.id === id);
+  const line = (x, what) => `- ${what}: ${x.name} (recipe/inputs/${x.file})`;
+  const inputs = [
+    ...assets.filter((x) => x.role === 'logo').map((x) => line(x, 'Logo, composited onto the post')),
+    ...products.flatMap((pr) => (pr.imageIds || []).map(byId).filter(Boolean).map((x) => line(x, `Product photo (${pr.name}), composited onto the post`))),
+    ...assets.filter((x) => x.role === 'instagram').map((x) => line(x, 'Instagram screenshot, style reference for the analysis')),
+    ...assets.filter((x) => x.role === 'inspiration').map((x) => line(x, 'Inspiration image, style reference')),
+  ];
+  const links = [...new Set([brief.website, ...products.map((x) => x.url), ...(brief.referenceLinks || [])].filter(Boolean))];
+  const list = (xs) => xs.join('\n') || '- none';
+  return `
+## Instagram profile
+${brief.instagram || 'not given'}
+
+## Sources
+${list(links.map((u) => `- ${u}`))}
+
+Verified facts the copy may use (nothing else is claimed):
+${list((a.verifiedFacts || []).map((f) => `- ${f.fact} (source: ${f.source})`))}
+
+## Input references
+${list(inputs)}
+`;
+}
+
+function postMarkdown(post, review, project) {
   const r = review?.posts?.find((x) => Number(x.id) === post.id);
   return `# Post ${post.id}: ${post.title}
 
@@ -23,7 +53,7 @@ ${post.slides.map((s, i) => `${i + 1}. **${s.headline}** — ${s.subtext}${s.cta
 
 ## Caption
 ${captionText(post)}
-${r ? `\n## Review (score ${r.score}/10)\n${(r.checks || []).map((c) => `- ${c.pass ? '✅' : '⚠️'} ${c.name}: ${c.note}`).join('\n')}\n${(r.issues || []).map((x) => `- Issue: ${x}`).join('\n')}\n` : ''}`;
+${sourcesMarkdown(post, project)}${r ? `\n## Review (score ${r.score}/10)\n${(r.checks || []).map((c) => `- ${c.pass ? '✅' : '⚠️'} ${c.name}: ${c.note}`).join('\n')}\n${(r.issues || []).map((x) => `- Issue: ${x}`).join('\n')}\n` : ''}`;
 }
 
 function analysisMarkdown(a) {
@@ -73,7 +103,7 @@ function readme(project) {
   return `Brand Content Studio export — ${project.brief.brandName}
 Exported: ${new Date().toISOString()}
 
-posts/      finished posts (images, reel.mp4, caption.txt, post.md with goal/format/rationale/review)
+posts/      finished posts (images, reel.mp4, caption.txt, post.md with goal/format/rationale, Instagram profile, sources, inputs, review)
 recipe/     everything needed to repeat the run:
   project.json   brief, settings (providers, seed, language), outputs of every phase, prompt log
   inputs/        uploaded logo, product photos, Instagram screenshots, inspiration
@@ -106,7 +136,7 @@ export function exportProject(project, res, { postId } = {}) {
       if (fs.existsSync(abs)) zip.file(abs, { name: `${folder}/${path.basename(f.file)}` });
     }
     zip.append(captionText(post), { name: `${folder}/caption.txt` });
-    zip.append(postMarkdown(post, review), { name: `${folder}/post.md` });
+    zip.append(postMarkdown(post, review, project), { name: `${folder}/post.md` });
   }
 
   if (!postId) {
