@@ -1,0 +1,19 @@
+{
+  "name": "GymBeam HR — example brief",
+  "brief": {
+    "brandName": "GymBeam Hrvatska",
+    "instagram": "@gymbeamhr",
+    "website": "https://gymbeam.hr",
+    "referenceLinks": [],
+    "products": [],
+    "audience": "Active people 18–40 in Croatia: gym-goers, recreational athletes and beginners who want affordable supplements and healthy food.",
+    "goals": "Grow engagement (saves, comments) and drive interest in purchasing promoted products in the webshop.",
+    "tone": "Energetic, friendly, motivating; informal 'ti' form; light humour.",
+    "notes": "",
+    "postCount": 3,
+    "formats": ["carousel", "image", "reel"],
+    "reelSeconds": 20
+  },
+  "settings": { "llm": "gemini", "image": "pollinations", "video": "slideshow", "language": "hr", "seed": 4242 },
+  "assets": []
+}
